@@ -3,6 +3,7 @@ import type {ClientSession} from "mongoose";
 import {runAfterCommit} from "@coreModule/utilities/middlewares/transactionUtils";
 import {currencyService} from "@coreModule/database/schemas/currency/currency.service";
 import {emitNotificationEvent} from "@coreModule/domain/notifications/notificationEventBus";
+import {filterUnmutedReceivers} from "@coreModule/domain/notifications/notificationDomainService";
 import {userService} from "@coreModule/database/schemas/user/user.service";
 import {companyService} from "@coreModule/database/schemas/company/company.service";
 import {nestedEntityToRef} from "@coreModule/utilities/mappers/common.mapper";
@@ -30,6 +31,15 @@ const ORDER_CODE_TO_EMAIL_KIND: Partial<Record<string, ProductOrderClientEmailKi
     [NotificationEventCodes.RETURN_REQUEST_APPROVED]: "return_approved",
     [NotificationEventCodes.RETURN_REQUEST_REJECTED]: "return_rejected",
 };
+
+/**
+ * The email recipients who have not turned `code` off in the company (D117), so one switch covers the in-app notice and
+ * its email. A recipient without an account (a guest's order address) cannot turn anything off and is kept.
+ */
+async function unmutedRecipients<T extends {userId?: string}>(recipients: T[], companyId: string, code: string): Promise<T[]> {
+    const keep = new Set(await filterUnmutedReceivers(recipients.flatMap((r) => (r.userId ? [r.userId] : [])), companyId, code));
+    return recipients.filter((r) => !r.userId || keep.has(r.userId));
+}
 
 function formatMoney(amount: number | undefined, languageCode: string, currencyCode?: string): string | undefined {
     if (amount == null || Number.isNaN(amount)) return undefined;
@@ -169,7 +179,8 @@ async function sendProductOrderCustomerNotice(code: string, opts: NotifyOrderOpt
     const emailKind = ORDER_CODE_TO_EMAIL_KIND[code];
     if (!emailKind) return;
 
-    const recipient = await resolveRecipientEmail({customerId, orderEmail});
+    const resolved = await resolveRecipientEmail({customerId, orderEmail});
+    const [recipient] = resolved ? await unmutedRecipients([resolved], companyId, code) : [];
     if (!recipient) return;
 
     // The order email tells a bank-transfer buyer where to pay: the seller's own account
@@ -232,7 +243,7 @@ async function sendNewOrderMerchantNotice(opts: NewOrderMerchantNotice): Promise
     }
 
     const companyName = await resolveCompanyName(companyId);
-    const admins = await findCompanyAdminEmailRecipients(companyId);
+    const admins = await unmutedRecipients(await findCompanyAdminEmailRecipients(companyId), companyId, NotificationEventCodes.PRODUCT_ORDER_NEW_MERCHANT);
     await Promise.all(
         admins.map(admin =>
             dispatchProductOrderClientEmail({
@@ -278,7 +289,7 @@ export async function notifyMerchantsLowStock(opts: {
     }
 
     const companyName = await resolveCompanyName(companyId);
-    const admins = await findCompanyAdminEmailRecipients(companyId);
+    const admins = await unmutedRecipients(await findCompanyAdminEmailRecipients(companyId), companyId, NotificationEventCodes.INVENTORY_LOW_STOCK);
     await Promise.all(
         admins.map(admin =>
             dispatchProductOrderClientEmail({
@@ -306,7 +317,8 @@ export async function notifyAbandonedCartEmail(opts: {
     itemCount: number;
     subtotal?: number;
 }): Promise<void> {
-    const recipient = await resolveRecipientEmail({customerId: opts.userId});
+    const resolved = await resolveRecipientEmail({customerId: opts.userId});
+    const [recipient] = resolved ? await unmutedRecipients([resolved], opts.companyId, NotificationEventCodes.ABANDONED_CART) : [];
     if (!recipient) return;
     const companyName = await resolveCompanyName(opts.companyId);
     await dispatchProductOrderClientEmail({
