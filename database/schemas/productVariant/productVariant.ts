@@ -129,6 +129,7 @@ const ProductVariantSchema = new Schema<IProductVariant>(
             _id: false,
         },
         mainImage: {
+            mediaKind: "image",
             type: SchemaTypes.ObjectId,
             ref: "Media",
             refAllowlist: MediaSimpleSnippet,

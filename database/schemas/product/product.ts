@@ -454,6 +454,7 @@ const ProductSchema = new Schema<IProduct>(
         },
         // Media
         mainImage: {
+            mediaKind: "image",
             type: SchemaTypes.ObjectId,
             ref: "Media",
             refAllowlist: MediaSimpleSnippet,
@@ -464,6 +465,7 @@ const ProductSchema = new Schema<IProduct>(
             },
         },
         gallery: {
+            mediaKind: "image",
             type: [{
                 type: SchemaTypes.ObjectId,
                 ref: "Media"

@@ -92,6 +92,7 @@ const CollectionSchema = new Schema<ICollection>(
             dynamicTableConfiguration: {hideColumn: true},
         },
         mainImage: {
+            mediaKind: "image",
             type: SchemaTypes.ObjectId,
             ref: "Media",
             refAllowlist: MediaSimpleSnippet,
