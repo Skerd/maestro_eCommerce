@@ -1,7 +1,7 @@
 /**
  * Shop blog demo: categories + posts for the storefront `/blog` pages and the
  * home page's latest-posts strip. Core owns the blog schemas and writers; this
- * file owns the copy and the Unsplash covers (via the core demo media helper).
+ * file owns the copy, the Unsplash covers and the Pexels clips (via the core demo media helpers).
  */
 
 import type {ObjectId} from "mongodb";
@@ -12,7 +12,7 @@ import {
     type BlogCategorySeed,
 } from "@coreModule/database/schemas/blogCategory/blogCategory.defaults";
 import {createBlogPosts, type BlogPostSeed} from "@coreModule/database/schemas/blogPost/blogPost.defaults";
-import {resolveDemoImagesFromUnsplash} from "@coreModule/database/demo/demoMedia";
+import {resolveDemoImagesFromUnsplash, resolveDemoVideosFromUrls} from "@coreModule/database/demo/demoMedia";
 
 const BLOG_CATEGORY_SEEDS: readonly BlogCategorySeed[] = [
     {
@@ -32,9 +32,18 @@ const BLOG_CATEGORY_SEEDS: readonly BlogCategorySeed[] = [
     },
 ];
 
-type ShopBlogPostSeed = Omit<BlogPostSeed, "mainImage" | "imageGallery" | "createdBy"> & {
+/** Clips (Pexels, free to use), each checked by eye: dresses on a runway and worn outdoors, a shopper at the rails. */
+const CLIPS = {
+    runway: "https://videos.pexels.com/video-files/9512048/9512048-sd_506_960_25fps.mp4",
+    linenDress: "https://videos.pexels.com/video-files/7812580/7812580-sd_960_540_25fps.mp4",
+    browsing: "https://videos.pexels.com/video-files/853800/853800-sd_960_540_25fps.mp4",
+};
+
+type ShopBlogPostSeed = Omit<BlogPostSeed, "mainImage" | "imageGallery" | "videoGallery" | "createdBy"> & {
     /** Unsplash photo ids: the first is the cover, the rest the article gallery. */
     photoIds: readonly string[];
+    /** Pexels clip URLs for the article's videos. */
+    clipUrls?: readonly string[];
 };
 
 const BLOG_POST_SEEDS: readonly ShopBlogPostSeed[] = [
@@ -44,6 +53,7 @@ const BLOG_POST_SEEDS: readonly ShopBlogPostSeed[] = [
         categorySlug: "store-news",
         publishedDaysAgo: 3,
         photoIds: ["1441986300917-64674bd600d8", "1515372039744-b8f02a3ae446"],
+        clipUrls: [CLIPS.runway, CLIPS.linenDress],
         excerpt: "Lighter layers, new cuts, and a handful of studio essentials. Here is what just landed and why we picked it.",
         content: [
             "Every season we pull together a short list of pieces we would actually wear ourselves. This summer that list leans light: breathable fabrics, relaxed cuts, and colours that work as well in the city as they do on holiday.",
@@ -58,6 +68,7 @@ const BLOG_POST_SEEDS: readonly ShopBlogPostSeed[] = [
         categorySlug: "style-guides",
         publishedDaysAgo: 9,
         photoIds: ["1483985988355-763728e1935b", "1469334031218-e382a71b716b", "1515372039744-b8f02a3ae446"],
+        clipUrls: [CLIPS.browsing],
         excerpt: "Fewer pieces, more outfits. A practical way to pick ten items that all work together.",
         content: [
             "A capsule wardrobe is not about owning as little as possible. It is about owning pieces that combine easily, so getting dressed takes a minute instead of twenty.",
@@ -131,10 +142,12 @@ export async function seedShopBlogDemoData(parentLogger: serverLogger, company: 
     const categories = await createBlogCategories(logger, company, BLOG_CATEGORY_SEEDS);
     const createdBy = company.createdBy as unknown as ObjectId;
 
+    const clipIds = await resolveDemoVideosFromUrls(Object.values(CLIPS), company, createdBy, logger);
     const posts: BlogPostSeed[] = [];
-    for (const {photoIds, ...seed} of BLOG_POST_SEEDS) {
+    for (const {photoIds, clipUrls, ...seed} of BLOG_POST_SEEDS) {
         const images = await resolveDemoImagesFromUnsplash(photoIds, seed.slug, seed.title, company, createdBy, logger, "blogPost");
-        posts.push({...seed, createdBy, mainImage: images.mainImageId, imageGallery: images.galleryIds.slice(1)});
+        const videoGallery = (clipUrls ?? []).flatMap((url) => clipIds.get(url) ?? []);
+        posts.push({...seed, createdBy, mainImage: images.mainImageId, imageGallery: images.galleryIds.slice(1), videoGallery});
     }
     await createBlogPosts(logger, company, posts, categories);
 

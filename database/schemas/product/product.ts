@@ -119,6 +119,7 @@ export interface IProduct extends Document, IOwnershipPluginFields, ISoftDeleteP
     // Media
     mainImage?: IMedia;
     gallery?: IMedia[];
+    videos?: IMedia[];
     videoUrls?: string[];
     documents?: IMedia[];
     // Variants / options
@@ -463,6 +464,14 @@ const ProductSchema = new Schema<IProduct>(
             },
         },
         gallery: {
+            type: [{
+                type: SchemaTypes.ObjectId,
+                ref: "Media"
+            }],
+            default: [],
+            refAllowlist: MediaSimpleSnippet,
+        },
+        videos: {
             type: [{
                 type: SchemaTypes.ObjectId,
                 ref: "Media"

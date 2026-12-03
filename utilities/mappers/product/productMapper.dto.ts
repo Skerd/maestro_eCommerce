@@ -77,6 +77,7 @@ export function productToDTO(product: IProduct): Product {
         availableForSale: product.availableForSale,
         mainImage: product.mainImage ? mapMedia(product.mainImage) : undefined,
         gallery: product.gallery ? product.gallery.map(mapMedia) : undefined,
+        videos: product.videos ? product.videos.map(mapMedia) : undefined,
         videoUrls: product.videoUrls,
         documents: product.documents ? product.documents.map(mapMedia) : undefined,
         variantOptions: product.variantOptions?.map((variant) => mapSnippet<ProductAttributeSimple>()(variant, ProductAttributeSimpleSnippet)).filter((v): v is ProductAttributeSimple => !!v),

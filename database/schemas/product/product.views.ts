@@ -687,7 +687,7 @@ export const productSheetView: ViewConfig = {
         {
             render: "#SheetGroup",
             props: {title: "media", defaultOpen: false},
-            dependentAny: ["mainImage", "gallery", "videoUrls", "documents"],
+            dependentAny: ["mainImage", "gallery", "videos", "videoUrls", "documents"],
             children: [
                 {
                     render: "div",
@@ -695,8 +695,8 @@ export const productSheetView: ViewConfig = {
                     children: [
                         {
                             render: "#GalleryCarousel",
-                            dependentAny: ["mainImage", "gallery"],
-                            permissions: {readAny: ["mainImage", "gallery"]},
+                            dependentAny: ["mainImage", "gallery", "videos"],
+                            permissions: {readAny: ["mainImage", "gallery", "videos"]},
                             field: {
                                 name: "mainImage",
                                 widget: "#GalleryCarousel",
@@ -704,6 +704,7 @@ export const productSheetView: ViewConfig = {
                                 widgetProps: {
                                     icon: "#IconPhoto",
                                     imageGalleryField: "gallery",
+                                    videoGalleryField: "videos",
                                     showThumbnails: false,
                                     allowFullScreen: false,
                                     coverAfterFirst: false,
@@ -2012,6 +2013,19 @@ const productCreteFormNodes: ViewConfig["nodes"] = [
             {
                 render: "#Field",
                 field: {
+                    name: "videos",
+                    widget: "#MediaField",
+                    label: "form.videosLabel",
+                    widgetProps: {
+                        mediaType: "video",
+                        mode: "multiple",
+                        maxCount: 3,
+                    },
+                },
+            },
+            {
+                render: "#Field",
+                field: {
                     name: "documents",
                     widget: "#MediaField",
                     label: "form.documentsLabel",
@@ -3292,7 +3306,7 @@ const productEditFormNodes: ViewConfig["nodes"] = [
     {
         render: "#TitleWithCollapse",
         props: {title: "form.mediaSectionTitle"},
-        permissions: {readAny: ["mainImage","gallery","documents","videoUrls"], writeAny: ["mainImage","gallery","documents","videoUrls"]},
+        permissions: {readAny: ["mainImage","gallery","videos","documents","videoUrls"], writeAny: ["mainImage","gallery","videos","documents","videoUrls"]},
         children: [
             {
                 render: "#Field",
@@ -3318,6 +3332,20 @@ const productEditFormNodes: ViewConfig["nodes"] = [
                         mediaType: "image",
                         mode: "multiple",
                         maxCount: 20,
+                    },
+                },
+            },
+            {
+                render: "#Field",
+                permissions: {read: "videos", write: "videos"},
+                field: {
+                    name: "videos",
+                    widget: "#MediaField",
+                    label: "form.videosLabel",
+                    widgetProps: {
+                        mediaType: "video",
+                        mode: "multiple",
+                        maxCount: 3,
                     },
                 },
             },

@@ -61,6 +61,7 @@ export function toShopProductDetail(product: any, variants: any[], related: any[
         inStock: stock?.get("") ?? true,
         description: product.description,
         gallery: mediaIds(product.gallery),
+        videos: mediaIds(product.videos),
         videoUrls: product.videoUrls?.length ? product.videoUrls : undefined,
         attributes: product.attributes?.length ? product.attributes : undefined,
         specifications: product.specifications?.length ? product.specifications : undefined,

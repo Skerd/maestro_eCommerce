@@ -380,6 +380,7 @@ export async function createProducts(
                           ? {
                                 mainImage: mediaBundle.mainImage,
                                 gallery: mediaBundle.gallery as ObjectId[],
+                                videos: mediaBundle.videos,
                             }
                           : {}),
                       company: company._id,
@@ -410,6 +411,7 @@ export async function createProducts(
                           ? {
                                 mainImage: mediaBundle.mainImage,
                                 gallery: mediaBundle.gallery as ObjectId[],
+                                videos: mediaBundle.videos,
                             }
                           : {}),
                       company: company._id,

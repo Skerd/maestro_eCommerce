@@ -12,7 +12,9 @@ import {ICompany} from "@coreModule/database/schemas/company/company";
 import Media from "@coreModule/database/schemas/media/media";
 import {createGridFSStorage} from "@coreModule/utilities/gridfs/gridfsStorage";
 import {catalogProductSeeds} from "@eCommerceModule/database/schemas/product/product.catalog.seeds";
-import {resolveProductPhotoIds} from "@eCommerceModule/database/schemas/product/product.catalog.media";
+import {PRODUCT_CLIPS, resolveProductPhotoIds} from "@eCommerceModule/database/schemas/product/product.catalog.media";
+import {resolveDemoVideosFromUrls} from "@coreModule/database/demo/demoMedia";
+import {nestedEntityToRef} from "@coreModule/utilities/mappers/common.mapper";
 
 const CACHE_DIR = path.resolve(__dirname, "media");
 
@@ -87,6 +89,7 @@ async function loadOrFetchImage(
 export type ProductMediaBundle = {
     mainImage: ObjectId;
     gallery: ObjectId[];
+    videos: ObjectId[];
 };
 
 export type CreateProductMediaResult = {
@@ -112,6 +115,9 @@ export async function createProductMedia(
     let created = 0;
     let reused = 0;
     let skipped = 0;
+    const createdBy = nestedEntityToRef(company.createdBy);
+    const clipUrls = [...new Set(Object.values(PRODUCT_CLIPS).flatMap((urls) => urls ?? []))];
+    const clipIds = createdBy ? await resolveDemoVideosFromUrls(clipUrls, company, createdBy, logger) : new Map<string, ObjectId>();
 
     for (const seed of catalogProductSeeds) {
         try {
@@ -179,6 +185,7 @@ export async function createProductMedia(
             bySeedKey[seed.seedKey] = {
                 mainImage: galleryIds[0]!,
                 gallery: galleryIds,
+                videos: (PRODUCT_CLIPS[seed.seedKey] ?? []).flatMap((url) => clipIds.get(url) ?? []),
             };
         } catch (e: unknown) {
             const message = e instanceof Error ? e.message : String(e);

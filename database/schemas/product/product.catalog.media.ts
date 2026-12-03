@@ -280,6 +280,24 @@ const DEMO_VIDEO_URLS = [
     "https://filesamples.com/samples/video/mp4/sample_640x360.mp4",
 ] as const;
 
+/**
+ * Uploaded clips (Pexels, free to use) on the products they show, each checked by eye against the product's photos: a
+ * dress like it, worn and moving, or denim jackets on a rack. Products without a fitting clip have none.
+ */
+const PRODUCT_CLIP_URLS = {
+    whiteDress: "https://videos.pexels.com/video-files/8891327/8891327-sd_960_506_24fps.mp4",
+    blackGown: "https://videos.pexels.com/video-files/9510022/9510022-sd_960_506_25fps.mp4",
+    denimRack: "https://videos.pexels.com/video-files/8177624/8177624-sd_960_540_24fps.mp4",
+};
+
+/** A product's uploaded clips, by seed key. */
+export const PRODUCT_CLIPS: Partial<Record<string, string[]>> = {
+    "prod-wd-05-beach-maxi": [PRODUCT_CLIP_URLS.whiteDress],
+    "prod-wd-07-evening-gown": [PRODUCT_CLIP_URLS.blackGown],
+    "prod-wo-06-denim-jacket": [PRODUCT_CLIP_URLS.denimRack],
+    "prod-mo-08-denim-jacket": [PRODUCT_CLIP_URLS.denimRack],
+};
+
 const GALLERY_SIZE = 4;
 
 function seedOffset(seedKey: string): number {

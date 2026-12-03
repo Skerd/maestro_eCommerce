@@ -24,7 +24,8 @@ async function productWithHub(doc: IProduct, {company, actionUserCtx, languageCo
 }
 
 const mediaUpload = mediaUploadMW({
-    fields: {mainImage: 1, gallery: 20, documents: 20},
+    fields: {mainImage: 1, gallery: 20, videos: 3, documents: 20},
+    fieldMimeTypes: {videos: ["video/mp4", "video/webm", "video/quicktime"]},
     maxFileSize: 250 * 1024 * 1024,
 });
 
